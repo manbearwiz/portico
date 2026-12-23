@@ -75,7 +75,7 @@
     "typescript": "^5.9.2",
     "vite": "^7.1.2",
     "vitest": "^3.2.4",
-    "vitest-tiny-reporter": "^1.2.0"
+    "vitest-tiny-reporter": "^2.0.0"
   },
   "dependencies": {
     "@commander-js/extra-typings": "^14.0.0",
