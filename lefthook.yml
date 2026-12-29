@@ -28,5 +28,7 @@ pre-push:
       fail_text: "Tests failed"
     check-format:
       run: npx @biomejs/biome check --no-errors-on-unmatched --files-ignore-unknown=true .
-    publint:
-      run: npm run build && npx --yes publint
+    typecheck:
+      run: npm run typecheck
+    build:
+      run: npm run build

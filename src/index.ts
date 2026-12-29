@@ -137,7 +137,7 @@ export async function parseImportMap(source: string): Promise<ImportMap> {
 
   if (isUrl(source)) {
     const response = await fetch(source);
-    importMapData = await response.json();
+    importMapData = (await response.json()) as ImportMap;
   } else {
     const content = await fs.readFile(source, 'utf8');
     importMapData = JSON.parse(content);
