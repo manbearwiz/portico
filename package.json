@@ -3,27 +3,19 @@
   "version": "0.0.0-development",
   "type": "module",
   "description": "Generate stable development ports for microfrontends based on package name",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
+  "types": "./dist/index.d.ts",
   "sideEffects": false,
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.mts",
-        "default": "./dist/index.mjs"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     }
   },
   "bin": {
-    "portico": "./dist/cli.mjs"
+    "portico": "./dist/cli.js"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
@@ -72,7 +64,6 @@
     "lefthook": "^2.3.3",
     "publint": "^0.3.25",
     "semantic-release": "^26.0.3",
-    "tsdown": "^0.23.13",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",

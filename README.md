@@ -7,7 +7,7 @@ $ npx portico --name my-app
 4593
 ```
 
-Requires Node.js 22.12 or later.
+Requires Node.js 22.12 or later. The package is ESM only, but `require("portico")` works too.
 
 ## Usage
 
@@ -60,6 +60,10 @@ portico analyze --import-map ./import-map.json
 
 If two apps clash, give one of them a different `--base`, or set a larger `--range` for all of them. Changing the range changes everyone's ports.
 
+### Ports browsers block
+
+Browsers refuse to open [certain ports](https://fetch.spec.whatwg.org/#port-blocking), and three are in the default range: 3659, 4045 and 4190. About 1 name in 670 lands on one of them. If yours does, set a different `--base` for that app.
+
 ## CLI
 
 `portico` prints a port. These options also have environment variables, which is handy for setting a base or range once for a whole repo:
@@ -73,10 +77,11 @@ If two apps clash, give one of them a different `--base`, or set a larger `--ran
 
 It also accepts:
 
-| Option                 |                                                 |
-| ---------------------- | ----------------------------------------------- |
-| `-n, --name <name>`    | Use this name instead of reading `package.json` |
-| `-p, --package <path>` | Path to `package.json`                          |
+| Option                 |                                                    |
+| ---------------------- | -------------------------------------------------- |
+| `-n, --name <name>`    | Use this name instead of reading `package.json`    |
+| `-p, --package <path>` | Path to `package.json`                             |
+| `--verbose`            | Print the details to stderr, and no port to stdout |
 
 `portico analyze` summarizes the collisions in an import map, or lists every port with `--output csv` or `--output json`. `portico benchmark` counts collisions in an import map for each hash and reducer. Run either with `--help` for its options.
 
@@ -95,6 +100,7 @@ await getPackageName(); // name from ./package.json
 - `getPackageName(packageJsonPath?)` reads the name from a `package.json`.
 - `parseImportMap(source)` loads an import map from a file or URL.
 - `analyzeImportMap(importMap, basePort?, range?, hash?, reducer?)` returns `entries` (name to port) and `ports` (port to names).
+- `HASH` and `REDUCERS` hold the functions behind the `--hash` and `--reducer` names.
 
 ## Choosing a hash
 
