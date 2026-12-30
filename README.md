@@ -1,291 +1,125 @@
-# 🏛️ Portico
+# Portico
 
-> Generate stable, unique development ports for microfrontends based on package name
-
-Portico assigns each microfrontend a **stable, unique development port** based on its `package.json` name, avoiding collisions without manual tracking.
-
-## 🚀 Quick Start
+Portico turns a package name into a development port. The same name gives the same port on every machine, so a team running many microfrontends doesn't have to keep a list of who uses which one.
 
 ```bash
-# Install globally
-npm install -g portico
-
-# Or use with npx (no installation required)
-npx portico
+$ npx portico --name my-app
+4593
 ```
 
-## 🎯 Problem Solved
+Requires Node.js 22.12 or later. The package is ESM only, but `require("portico")` works too.
 
-In microfrontend architectures, each app needs its own development port. Manual port assignment leads to:
+## Usage
 
-- Port conflicts between developers
-- Manual tracking overhead
-- Inconsistent ports across environments
-- Time wasted on port collision resolution
-
-## ✨ Solution
-
-Portico generates **deterministic ports** by hashing the package name and applying a series of transformations.
-
-**Benefits:**
-
-- ✅ Same app → same port every time
-- ✅ Low collision probability within range
-- ✅ No shared registry or manual tracking
-- ✅ Works in isolated development environments
-- ✅ Portable across repos and machines
-
-## 🎂 Collision Probability
-
-Assigning unique ports from a limited range means that collisions (two different microfrontends hashing to the same port) are more likely than you might think. This concept is closely related to the **[Birthday Problem](https://en.wikipedia.org/wiki/Birthday_problem)** in mathematics.
-
-The probability of at least one collision occurring can be estimated with the following formula:
-
-$$ P(\text{collision}) \approx 1 - e^{-k^2 / (2N)} $$
-
-Where:
-
-- **`k`** is the number of microfrontends.
-- **`N`** is the size of the port range (set with `--range`).
-
-The table below shows the approximate probability of at least one collision based on the number of microfrontends and the port range size.
-
-| \# of Microfrontends (k) | Range=997 | Range=1997 (Default) | Range=5000 |
-| :----------------------- | :-------- | :------------------- | :--------- |
-| **10**                   | 2.5%      | 1.2%                 | 0.5%       |
-| **20**                   | 9.5%      | 4.9%                 | 2.0%       |
-| **30**                   | 20.2%     | 10.5%                | 4.4%       |
-| **50**                   | 46.5%     | 27.1%                | 11.8%      |
-| **75**                   | 75.6%     | 51.1%                | 25.4%      |
-| **100**                  | 91.8%     | 71.4%                | 39.4%      |
-
-The **default range of 1997 offers a reasonably low collision chance** for typical projects. If you have a very large number of microfrontends, you can decrease the probability of collision by increasing the range with the `--range` flag.
-
-## 📖 Usage
-
-### CLI Usage
+Install it in each app:
 
 ```bash
-# Get port for current package (reads ./package.json)
-portico
-# Output: 4703
-
-# Get port with custom base and range
-portico --base 5000 --range 100
-# Output: 5067
-
-# Calculate port for any package name
-portico --name my-awesome-app
-# Output: 4318
-
-# Use custom package.json location
-portico --package /path/to/package.json
-
-# Use specific hash and reducer algorithms
-portico --name my-app --hash twin --reducer knuth
-portico --name my-app --hash double --reducer knuth
-portico --name my-app --hash safe --reducer lcg
+npm install --save-dev portico
 ```
 
-### Integration Examples
+Then use it in the app's dev script. With no arguments it reads the name from `./package.json`:
 
-```bash
-# .env file
-PORT=$(portico)
-
-# Or directly in package.json
+```json
 {
   "scripts": {
-    "start": "PORT=$(portico) npm start"
-    //or
-    "dev": "npm start -- --port $(portico)"
+    "dev": "vite --port $(portico)"
   }
 }
 ```
 
-### Programmatic Usage
+`$(...)` needs a POSIX shell. If anyone on the team uses Windows `cmd`, call Portico from the dev server's config instead:
 
-```javascript
-// ESM (recommended)
-import { getPort, getPortFromPackageJson } from "portico";
+```js
+// vite.config.js
+import { getPackageName, getPort } from 'portico';
 
-// Calculate port for any package name
-const port1 = getPort("my-awesome-app");
-
-// Get port for current package
-const port2 = getPortFromPackageJson();
-
-// Custom configuration with specific algorithms
-const port3 = getPort("my-app", 5000, 100, "twin", "knuth");
-const port4 = getPort("my-app", 3001, 1997, "double", "knuth");
-const port5 = getPort("my-app", 3001, 1997, "safe", "lcg");
+export default {
+  server: { port: getPort(await getPackageName()), strictPort: true },
+};
 ```
 
-## ⚙️ Configuration
+## Collisions
 
-### CLI Options
+Portico hashes each name into a range of 1997 ports, 3001 to 4997. Two names can land on the same port, and it happens sooner than you might expect (the [birthday problem](https://en.wikipedia.org/wiki/Birthday_problem)). This is the chance of at least one clash, assuming a uniformly random hash:
 
-| Option      | Short | Description                                      | Default          |
-| ----------- | ----- | ------------------------------------------------ | ---------------- |
-| `--base`    | `-b`  | Base port number                                 | `3001`           |
-| `--range`   | `-r`  | Port range size                                  | `1997`           |
-| `--hash`    |       | Hash function: sdbm, safe, twin, cascade, double | `twin`           |
-| `--reducer` |       | Reducer: modulo, knuth, lcg                      | `knuth`          |
-| `--package` | `-p`  | Path to package.json                             | `./package.json` |
-| `--name`    | `-n`  | Package name to use                              | -                |
+| Packages | `--range 997` | `--range 1997` (default) | `--range 5000` |
+| -------: | ------------: | -----------------------: | -------------: |
+|       10 |          4.4% |                     2.2% |           0.9% |
+|       20 |         17.5% |                     9.1% |           3.7% |
+|       30 |         35.6% |                    19.7% |           8.3% |
+|       50 |         71.3% |                    46.1% |          21.8% |
+|      100 |         99.4% |                    92.0% |          63.1% |
 
-### Benchmark and Analysis Commands
+A larger range lowers the odds. Switching to another hash function won't reliably beat them.
+
+If you have an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) listing your apps, check it for clashes. It can be a file or a URL, and only the keys of `imports` are used:
 
 ```bash
-# Analyze import map for port collisions
-portico analyze -i import-map.json
-
-# Compare all hash+reducer combinations (table output)
-portico benchmark -i import-map.json
-
-# Get JSON output for programmatic analysis
-portico benchmark -i import-map.json --output json
-
-# Custom range analysis
-portico benchmark -i import-map.json --range 997 --base 4000
+portico analyze --import-map ./import-map.json
 ```
 
-### API Reference
+If two apps clash, give one of them a different `--base`, or set a larger `--range` for all of them. Changing the range changes everyone's ports.
 
-#### `getPort(packageName, basePort?, range?, hash?, reducer?)`
+### Ports browsers block
 
-Generate a port for a specific package name.
+Browsers refuse to open [certain ports](https://fetch.spec.whatwg.org/#port-blocking), and three are in the default range: 3659, 4045 and 4190. About 1 name in 670 lands on one of them. If yours does, set a different `--base` for that app.
 
-- `packageName` (string): Package name to hash
-- `basePort` (number, optional): Starting port (default: 3001)
-- `range` (number, optional): Port range size (default: 1997)
-- `hash` (string, optional): Hash function - 'sdbm', 'safe', 'twin', 'cascade', 'double' (default: 'twin')
-- `reducer` (string, optional): Reducer function - 'modulo', 'knuth', 'lcg' (default: 'knuth')
-- **Returns:** Port number between `basePort` and `basePort + range - 1`
+## CLI
 
-#### `getPortFromPackageJson(packageJsonPath?, basePort?, range?, hash?, reducer?)`
+`portico` prints a port. These options also have environment variables, which is handy for setting a base or range once for a whole repo:
 
-Generate a port by reading the current package.json.
+| Option                | Environment variable | Default |                           |
+| --------------------- | -------------------- | ------- | ------------------------- |
+| `-b, --base <port>`   | `PORTICO_BASE_PORT`  | `3001`  | First port in the range   |
+| `-r, --range <range>` | `PORTICO_RANGE`      | `1997`  | Number of ports, to 10000 |
+| `--hash <type>`       | `PORTICO_HASH`       | `twin`  | `sdbm`, `twin`, `double`  |
+| `--reducer <type>`    | `PORTICO_REDUCER`    | `knuth` | `modulo`, `knuth`, `lcg`  |
 
-- `packageJsonPath` (string, optional): Path to package.json (default: ./package.json)
-- `basePort` (number, optional): Starting port (default: 3001)
-- `range` (number, optional): Port range size (default: 1997)
-- `hash` (string, optional): Hash function (default: 'twin')
-- `reducer` (string, optional): Reducer function (default: 'knuth')
-- **Returns:** Port number for the package
+It also accepts:
 
-#### `analyzeImportMap(importMapPath, basePort?, range?, hash?, reducer?)`
+| Option                 |                                                    |
+| ---------------------- | -------------------------------------------------- |
+| `-n, --name <name>`    | Use this name instead of reading `package.json`    |
+| `-p, --package <path>` | Path to `package.json`                             |
+| `--verbose`            | Print the details to stderr, and no port to stdout |
 
-Analyze an import map file for port collisions and distribution.
+`portico analyze` summarizes the collisions in an import map, or lists every port with `--output csv` or `--output json`. `portico benchmark` counts collisions in an import map for each hash and reducer. Run either with `--help` for its options.
 
-- `importMapPath` (string): Path to import map JSON file
-- `basePort` (number, optional): Starting port (default: 3001)
-- `range` (number, optional): Port range size (default: 1997)
-- `hash` (string, optional): Hash function (default: 'twin')
-- `reducer` (string, optional): Reducer function (default: 'knuth')
-- **Returns:** Analysis object with collision data and port distribution
+## API
 
-## 🔧 Advanced Usage
+```js
+import { getPackageName, getPort } from 'portico';
 
-### Algorithm Selection
+getPort('my-app'); // 4593
+getPort('my-app', 5000, 100); // 5099
 
-Choose the best hash+reducer combination for your needs:
-
-```javascript
-const port = getPort("my-app", 3001, 1997, "twin", "knuth");
-
-const port = getPort("my-app", 3001, 1997, "double", "knuth");
-
-const port = getPort("my-app", 3001, 1997, "safe", "lcg");
+await getPackageName(); // name from ./package.json
 ```
 
-**Available Hash Functions:**
+- `getPort(name, basePort?, range?, hash?, reducer?)` returns the port for one name.
+- `getPackageName(packageJsonPath?)` reads the name from a `package.json`.
+- `parseImportMap(source)` loads an import map from a file or URL.
+- `analyzeImportMap(importMap, basePort?, range?, hash?, reducer?)` returns `entries` (name to port) and `ports` (port to names).
+- `HASH` and `REDUCERS` hold the functions behind the `--hash` and `--reducer` names.
 
-- `twin` - Twin prime hashing (recommended) 🏆
-- `double` - Double hashing algorithm 🥈
-- `safe` - Safe prime hashing 🥉
-- `cascade` - Prime cascade method
-- `sdbm` - Simple SDBM algorithm
+## Choosing a hash
 
-**Available Reducers:**
+Keep the default. `twin` with `knuth` does about as well as SHA-256 on typical package names, and better on numbered ones like `app-1`, `app-2`. Avoid `lcg` with `sdbm` or `twin`: on numbered names in the default range, it collides about 16 times as often as a random hash. Changing either option changes everyone's ports.
 
-- `knuth` - Multiplicative method (recommended) 🏆
-- `lcg` - Linear congruential generator 🥈
-- `modulo` - Simple modulo operation 🥉
+`portico benchmark` often shows some other combination winning on your import map. Differences of a few collisions are mostly luck and won't hold as you add packages, so it isn't worth tuning the hash to your current list.
 
-### Collision Analysis
-
-Analyze your microfrontend ecosystem for potential port conflicts:
+## Contributing
 
 ```bash
-portico analyze -i importmaps.json
-```
-
-### Docker Integration
-
-```dockerfile
-# Dockerfile
-FROM node:18
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-
-# Generate port at build time
-RUN echo "VITE_PORT=$(npx portico)" >> .env
-
-COPY . .
-EXPOSE $VITE_PORT
-CMD ["npm", "run", "dev"]
-```
-
-### CI/CD Integration
-
-```yaml
-# .github/workflows/test.yml
-- name: Get dev port
-  run: echo "DEV_PORT=$(npx portico)" >> $GITHUB_ENV
-
-- name: Start dev server
-  run: npm run dev -- --port $DEV_PORT
-```
-
-### 🧪 Testing
-
-```bash
-# Run tests
+npm install
 npm test
-
-# Watch mode
-npm run test:watch
-
-# Test specific package names
-portico --name @company/my-app
-portico --name my-awesome-microfrontend
-
-# Benchmark different algorithms
-portico benchmark -i importmaps.json
-
-# Test collision rates with different configurations
-portico benchmark -i importmaps.json --range 787  # Prime range
-portico benchmark -i importmaps.json --range 1000 # Round number
+npm run lint
+npm run typecheck
+npm run build
 ```
 
-## 🤝 Contributing
+Commit messages follow the [Angular convention](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md), which semantic-release uses to pick the next version.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## License
 
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) file for details.
-
----
-
-Made with ❤️ for microfrontend developers
-
-```
-
-```
+[MIT](LICENSE)

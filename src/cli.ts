@@ -65,7 +65,10 @@ function createReducerOption() {
     .env('PORTICO_REDUCER');
 }
 
-function parsePortOptions(options: any): { basePort: number; range: number } {
+function parsePortOptions(options: { base: number; range: number }): {
+  basePort: number;
+  range: number;
+} {
   const basePort = options.base;
   const range = options.range;
   if (basePort + range > 65535) {
@@ -461,4 +464,4 @@ Examples:
     }
   });
 
-program.parse();
+await program.parseAsync();

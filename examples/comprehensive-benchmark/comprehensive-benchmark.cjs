@@ -43,7 +43,7 @@ for (const importMap of importMaps) {
   for (const range of primeRanges) {
     try {
       // Run benchmark and capture JSON output
-      const cmd = `node dist/cli.cjs benchmark --import-map ${importMap.file} --range ${range} --output json`;
+      const cmd = `node dist/cli.js benchmark --import-map ${importMap.file} --range ${range} --output json`;
       const output = execSync(cmd, { encoding: 'utf8', stdio: 'pipe' });
 
       // Parse the JSON results

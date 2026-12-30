@@ -3,6 +3,5 @@
     "source.fixAll.biome": "explicit"
   },
   "files.eol": "\n",
-  "typescript.tsdk": "node_modules\\typescript\\lib",
   "editor.formatOnSave": true
 }
